@@ -153,7 +153,7 @@ refresh_interval_ms = 1800000
 ```
 
 > **핵심 포인트**
-> - `base_url`의 숫자(`1444828305810485`)는 워크스페이스 ID입니다. 다른 워크스페이스라면 해당 AI Gateway URL로 교체하세요.
+> - `base_url`의 `<워크스페이스 아이디>` 부분은 자신의 Databricks 워크스페이스 ID로 교체하세요. Databricks UI URL 또는 AI Gateway URL에서 확인할 수 있습니다.
 > - `auth.command`가 매 호출마다 OAuth 토큰을 새로 발급받기 때문에 `codex login`이나 `DATABRICKS_TOKEN` 환경변수가 필요 없습니다.
 > - `refresh_interval_ms = 1800000`(30분) 주기로 토큰을 재발급합니다.
 
@@ -236,6 +236,7 @@ Codex는 구조화된 리뷰 결과를 반환합니다:
 | `/codex:status` | 실행 중인 Codex 작업 상태 확인 |
 | `/codex:result` | 완료된 작업의 결과 조회 |
 | `/codex:adversarial-review` | 더 엄격한 리뷰 (설계 결함, 실패 시나리오 집중) |
+| `/codex:rescue` | 막힌 작업을 Codex 에게 위임해 다른 관점으로 해결 시도 |
 | `/codex:cancel` | 실행 중인 작업 취소 |
 
 ### 2-9. `codex exec`로 단독 실행 / 라우팅 확인
@@ -331,9 +332,8 @@ claude
 |------|------|------|
 | `401 Unauthorized` | 토큰 만료/오류 | Databricks UI에서 config JSON 재발급 후 `.claude/settings.local.json` 갱신 |
 | `404 Not Found` | 잘못된 엔드포인트 URL | `ANTHROPIC_BASE_URL`에 `/v1/messages` 포함 여부 확인 (포함하면 안 됨) |
-| `Model not found` | 모델명 오타 | `databricks-claude-opus-4-6` 등 정확한 모델명 확인 |
+| `Model not found` | 모델명 오타 | `databricks-claude-opus-4-7` 등 정확한 모델명 확인 |
 | env가 반영되지 않음 | 다른 디렉토리에서 `claude` 실행 | 프로젝트 루트에서 `claude` 실행 (또는 `--cwd` 지정) |
-| SSL 인증서 오류 | 사내 프록시/VPN | `NODE_TLS_REJECT_UNAUTHORIZED=0` 설정 (임시) |
 
 ### `/codex:review`가 동작하지 않는 경우
 

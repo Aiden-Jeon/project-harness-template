@@ -13,10 +13,6 @@ CODEX_CONFIG_DIR="${HOME}/.codex-databricks"
 CODEX_CONFIG_FILE="${CODEX_CONFIG_DIR}/config.toml"
 
 DEFAULT_DB_PROFILE="e2-demo-field-eng"
-DEFAULT_AI_GATEWAY_URL="https://1444828305810485.ai-gateway.cloud.databricks.com/codex/v1"
-
-CONFIGURE_CLAUDE="n"
-CONFIGURE_CODEX="n"
 
 echo "============================================"
 echo "  Databricks FMAPI 코딩 에이전트 설정"
@@ -81,6 +77,10 @@ if [[ "$CONFIGURE_CODEX" =~ ^[Yy]$ ]]; then
     read -rp "  지금 설치하시겠습니까? (Y/n): " INSTALL_CODEX
     INSTALL_CODEX="${INSTALL_CODEX:-Y}"
     if [[ "$INSTALL_CODEX" =~ ^[Yy]$ ]]; then
+      if ! command -v npm &>/dev/null; then
+        echo "Error: npm이 필요합니다. Node.js 설치 후 재시도하세요."
+        exit 1
+      fi
       npm install -g @openai/codex@latest
     else
       echo "  -> 건너뜀. 'npm install -g @openai/codex@latest'로 직접 설치하세요."
@@ -98,8 +98,11 @@ if [[ "$CONFIGURE_CODEX" =~ ^[Yy]$ ]]; then
   read -rp "Databricks CLI 프로파일명 [${DEFAULT_DB_PROFILE}]: " DB_PROFILE
   DB_PROFILE="${DB_PROFILE:-$DEFAULT_DB_PROFILE}"
 
-  read -rp "AI Gateway URL [${DEFAULT_AI_GATEWAY_URL}]: " AI_GATEWAY_URL
-  AI_GATEWAY_URL="${AI_GATEWAY_URL:-$DEFAULT_AI_GATEWAY_URL}"
+  read -rp "AI Gateway URL (예: https://<workspace-id>.ai-gateway.cloud.databricks.com/codex/v1): " AI_GATEWAY_URL
+  if [[ -z "$AI_GATEWAY_URL" || "$AI_GATEWAY_URL" != https://* ]]; then
+    echo "Error: https:// 로 시작하는 AI Gateway URL 이 필요합니다."
+    exit 1
+  fi
   AI_GATEWAY_URL="${AI_GATEWAY_URL%/}"
 
   echo ""
