@@ -12,8 +12,6 @@ CLAUDE_SETTINGS_FILE="${PROJECT_CLAUDE_DIR}/settings.local.json"
 CODEX_CONFIG_DIR="${HOME}/.codex-databricks"
 CODEX_CONFIG_FILE="${CODEX_CONFIG_DIR}/config.toml"
 
-DEFAULT_DB_PROFILE="e2-demo-field-eng"
-
 echo "============================================"
 echo "  Databricks FMAPI 코딩 에이전트 설정"
 echo "============================================"
@@ -95,10 +93,14 @@ if [[ "$CONFIGURE_CODEX" =~ ^[Yy]$ ]]; then
     exit 1
   fi
 
-  read -rp "Databricks CLI 프로파일명 [${DEFAULT_DB_PROFILE}]: " DB_PROFILE
-  DB_PROFILE="${DB_PROFILE:-$DEFAULT_DB_PROFILE}"
+  read -rp "Databricks 워크스페이스 호스트 URL (예: https://<워크스페이스 아이디>.cloud.databricks.com): " DB_HOST
+  if [[ -z "$DB_HOST" || "$DB_HOST" != https://* ]]; then
+    echo "Error: https:// 로 시작하는 워크스페이스 호스트 URL이 필요합니다."
+    exit 1
+  fi
+  DB_HOST="${DB_HOST%/}"
 
-  read -rp "AI Gateway URL (예: https://<workspace-id>.ai-gateway.cloud.databricks.com/codex/v1): " AI_GATEWAY_URL
+  read -rp "AI Gateway URL (예: https://<워크스페이스 아이디>.ai-gateway.cloud.databricks.com/codex/v1): " AI_GATEWAY_URL
   if [[ -z "$AI_GATEWAY_URL" || "$AI_GATEWAY_URL" != https://* ]]; then
     echo "Error: https:// 로 시작하는 AI Gateway URL 이 필요합니다."
     exit 1
@@ -106,13 +108,13 @@ if [[ "$CONFIGURE_CODEX" =~ ^[Yy]$ ]]; then
   AI_GATEWAY_URL="${AI_GATEWAY_URL%/}"
 
   echo ""
-  echo "브라우저로 OAuth 로그인을 시작합니다 (profile=${DB_PROFILE})..."
-  if ! databricks auth login --profile "$DB_PROFILE"; then
+  echo "브라우저로 OAuth 로그인을 시작합니다 (host=${DB_HOST})..."
+  if ! databricks auth login --host "$DB_HOST"; then
     echo "Error: databricks auth login 실패"
     exit 1
   fi
 
-  if databricks auth token --profile "$DB_PROFILE" --output json 2>/dev/null | jq -e '.access_token' >/dev/null 2>&1; then
+  if databricks auth token --host "$DB_HOST" --output json 2>/dev/null | jq -e '.access_token' >/dev/null 2>&1; then
     echo "  -> OAuth 토큰 발급 OK"
   else
     echo "  -> 경고: OAuth 토큰 발급 실패. config는 생성하지만 codex 실행 전 다시 로그인 필요."
@@ -139,7 +141,7 @@ wire_api = "responses"
 
 [model_providers.Databricks.auth]
 command = "sh"
-args = ["-c", "databricks auth token --profile ${DB_PROFILE} --output json | jq -r '.access_token'"]
+args = ["-c", "databricks auth token --host ${DB_HOST} --output json | jq -r '.access_token'"]
 timeout_ms = 5000
 refresh_interval_ms = 1800000
 EOF

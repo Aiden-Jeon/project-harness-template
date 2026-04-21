@@ -18,7 +18,7 @@ Databricks AI Gateway의 Anthropic 엔드포인트를 통해 Claude Code를 연�
 ### 엔드포인트 구조
 
 ```
-https://<workspace-id>.ai-gateway.cloud.databricks.com/anthropic/v1/messages
+https://<워크스페이스 아이디>.ai-gateway.cloud.databricks.com/anthropic/v1/messages
                                                        ├── /anthropic  ← ANTHROPIC_BASE_URL
                                                        └── /v1/messages ← Claude Code가 자동 추가
 ```
@@ -124,11 +124,10 @@ codex --version
 brew tap databricks/tap && brew install databricks
 
 # 워크스페이스에 OAuth 로그인 (최초 1회, 브라우저 인증)
-databricks auth login --profile e2-demo-field-eng
+databricks auth login --host https://<워크스페이스 아이디>.cloud.databricks.com
 ```
 
-> `--profile` 이름은 `~/.databrickscfg`에 등록된 프로파일명을 쓰세요.
-> 같은 host를 가진 프로파일이 여러 개면 `--host` 대신 반드시 `--profile`을 사용해야 ambiguous 에러를 피할 수 있습니다.
+> `<워크스페이스 아이디>`는 Databricks 워크스페이스 URL의 서브도메인입니다.
 
 ### 2-3. config.toml 설정
 
@@ -147,7 +146,7 @@ wire_api = "responses"
 
 [model_providers.Databricks.auth]
 command = "sh"
-args = ["-c", "databricks auth token --profile e2-demo-field-eng --output json | jq -r '.access_token'"]
+args = ["-c", "databricks auth token --host https://<워크스페이스 아이디>.cloud.databricks.com --output json | jq -r '.access_token'"]
 timeout_ms = 5000
 refresh_interval_ms = 1800000
 ```
@@ -279,7 +278,7 @@ ok
 OAuth 토큰이 정상 발급되는지 확인:
 
 ```bash
-databricks auth token --profile e2-demo-field-eng --output json | jq -r '.access_token' | head -c 20
+databricks auth token --host https://<워크스페이스 아이디>.cloud.databricks.com --output json | jq -r '.access_token' | head -c 20
 echo
 ```
 
@@ -308,8 +307,8 @@ chmod +x setup/databricks-fmapi/setup.sh
 - 이 파일은 글로벌 gitignore로 제외되므로 토큰이 커밋되지 않음
 
 **Step 2. Codex CLI 설정하시겠습니까? (Y/n)**
-- `Y` → Databricks CLI 프로파일명(기본 `e2-demo-field-eng`)과 AI Gateway URL 입력
-- 스크립트가 `databricks auth login --profile <name>`을 실행해 브라우저 OAuth 수행
+- `Y` → Databricks 워크스페이스 호스트 URL과 AI Gateway URL 입력
+- 스크립트가 `databricks auth login --host <host>`를 실행해 브라우저 OAuth 수행
 - `~/.codex-databricks/config.toml`을 생성 (개인 `~/.codex`는 그대로 유지)
 - Step 1도 `Y`였다면 `.claude/settings.local.json`의 `env`에 `CODEX_HOME` 자동 병합
 
@@ -342,8 +341,7 @@ claude
 | `Codex CLI is not installed` | Codex 미설치 | `npm install -g @openai/codex` 실행 |
 | `advanced runtime unavailable` | Codex 버전 낮음 | `npm install -g @openai/codex@latest`로 업데이트 |
 | `requires OpenAI authentication` | `CODEX_HOME` 미설정으로 개인 config가 로드됨 | `export CODEX_HOME="$HOME/.codex-databricks"` 후 재실행 |
-| `refresh token is invalid` | OAuth 세션 만료 | `databricks auth login --profile <name>` 재실행 |
-| `matches ... Use --profile` | `~/.databrickscfg`에 같은 host 프로파일 중복 | `--host` 대신 `--profile <name>` 사용 |
+| `refresh token is invalid` | OAuth 세션 만료 | `databricks auth login --host <host>` 재실행 |
 | `Provider not found` | config.toml 오류 | `~/.codex-databricks/config.toml` 파일 존재 및 TOML 문법 확인 |
 | `Connection refused` | 워크스페이스 URL 오류 | URL에 `https://` 포함, 끝에 `/` 없는지 확인 |
 
